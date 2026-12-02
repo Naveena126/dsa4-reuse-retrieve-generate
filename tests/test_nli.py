@@ -1,4 +1,4 @@
-"""Tests for src/dsa4/nli.py (unit tests + 10 hand-made NLI examples)."""
+﻿"""Tests for src/dsa4/nli.py (unit tests + 10 hand-made NLI examples)."""
 
 import os
 import sys
@@ -99,6 +99,46 @@ def test_empty_inputs_return_zero():
     assert out_empty_passages["support_score"] == 0.0
     assert out_empty_passages["best_passage_idx"] == -1
     assert out_empty_answer["support_score"] == 0.0
+
+
+def test_concat_top_k_joins_passages():
+    seen_pairs = []
+    checker = object.__new__(NLISupportChecker)
+
+    def fake_score(pairs):
+        seen_pairs.extend(pairs)
+        return [0.85 for _ in pairs]
+
+    checker._score_pairs = fake_score
+    out = checker.score(
+        "Who?",
+        "Alice",
+        ["P1", "P2", "P3"],
+        concat_top_k=2,
+    )
+    assert len(seen_pairs) == 1
+    assert seen_pairs[0][0] == "P1\n\nP2"
+    assert out["support_score"] == pytest.approx(0.85)
+    assert out["best_passage_idx"] == 0
+
+    with pytest.raises(ValueError):
+        checker.score("Who?", "Alice", ["P1"], concat_top_k=0)
+
+
+def test_score_equivalence_bidirectional_min():
+    seen_pairs = []
+    checker = object.__new__(NLISupportChecker)
+
+    def fake_score(pairs):
+        seen_pairs.extend(pairs)
+        # First pair: fwd=0.92, bwd=0.41 -> min=0.41
+        return [0.92, 0.41]
+
+    checker._score_pairs = fake_score
+    scores = checker.score_equivalence_batch([("Q1", "Q2"), ("", "Q2")])
+    assert seen_pairs == [("Q1", "Q2"), ("Q2", "Q1")]
+    assert scores[0] == pytest.approx(0.41)
+    assert scores[1] == 0.0
 
 
 @pytest.mark.skipif(

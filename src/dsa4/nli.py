@@ -1,4 +1,4 @@
-"""DeBERTa-v3-base NLI support checker shared by Task 3 and Task 4."""
+﻿"""DeBERTa-v3-base NLI support and equivalence checker shared by Task 3 and Task 4."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def aggregate_scores(scores: Sequence[float], method: str = "max") -> float:
 
 
 class NLISupportChecker:
-    """Checks whether retrieved passages logically support a candidate answer."""
+    """Checks whether retrieved passages support an answer, or whether two questions match."""
 
     def __init__(
         self,
@@ -57,7 +57,6 @@ class NLISupportChecker:
             name = str(label).lower()
             if "entail" in name or "support" in name:
                 return int(idx)
-        # Fallback: binary classifier uses class 1 as positive; 3-class MNLI uses 0
         num_labels = getattr(self.model.config, "num_labels", 3)
         return 1 if num_labels == 2 else 0
 
@@ -77,7 +76,7 @@ class NLISupportChecker:
                 premises,
                 hypotheses,
                 padding=True,
-                truncation=True,
+                truncation="only_first",
                 max_length=self.max_length,
                 return_tensors="pt",
             ).to(self.device)
@@ -94,9 +93,14 @@ class NLISupportChecker:
         answer: str,
         passages: Sequence[str],
         aggregation: str = "max",
+        concat_top_k: Optional[int] = None,
     ) -> Dict[str, object]:
         """Score how strongly `passages` support `answer` for `question`."""
-        return self.score_batch([(question, answer, passages)], aggregation=aggregation)[0]
+        return self.score_batch(
+            [(question, answer, passages)],
+            aggregation=aggregation,
+            concat_top_k=concat_top_k,
+        )[0]
 
     def is_supported(
         self,
@@ -105,17 +109,32 @@ class NLISupportChecker:
         passages: Sequence[str],
         threshold: float = 0.5,
         aggregation: str = "max",
+        concat_top_k: Optional[int] = None,
     ) -> bool:
         """Return True if the aggregated support score meets or exceeds `threshold`."""
-        result = self.score(question, answer, passages, aggregation=aggregation)
+        result = self.score(
+            question,
+            answer,
+            passages,
+            aggregation=aggregation,
+            concat_top_k=concat_top_k,
+        )
         return float(result["support_score"]) >= threshold
 
     def score_batch(
         self,
         items: Sequence[Tuple[str, str, Sequence[str]]],
         aggregation: str = "max",
+        concat_top_k: Optional[int] = None,
     ) -> List[Dict[str, object]]:
-        """Batched scoring over (question, answer, passages) tuples for fast GPU runs."""
+        """Batched scoring over (question, answer, passages) tuples.
+
+        If `concat_top_k` is set (e.g., 2 or 3), the top-k passages are concatenated
+        into a single premise to capture multi-hop evidence across paragraphs.
+        """
+        if concat_top_k is not None and concat_top_k < 1:
+            raise ValueError(f"concat_top_k must be >= 1, got {concat_top_k!r}")
+
         flat_pairs: List[Tuple[str, str]] = []
         spans: List[Tuple[int, int]] = []
 
@@ -127,8 +146,12 @@ class NLISupportChecker:
 
             hypothesis = build_hypothesis(question, answer)
             start = len(flat_pairs)
-            for passage in clean_passages:
-                flat_pairs.append((passage, hypothesis))
+            if concat_top_k is not None:
+                joined = "\n\n".join(clean_passages[:concat_top_k])
+                flat_pairs.append((joined, hypothesis))
+            else:
+                for passage in clean_passages:
+                    flat_pairs.append((passage, hypothesis))
             spans.append((start, len(flat_pairs)))
 
         flat_scores = self._score_pairs(flat_pairs)
@@ -154,3 +177,31 @@ class NLISupportChecker:
                     }
                 )
         return results
+
+    def score_equivalence(self, text_a: str, text_b: str) -> float:
+        """Return bidirectional entailment score min(P(a->b), P(b->a)) for cache verification."""
+        return self.score_equivalence_batch([(text_a, text_b)])[0]
+
+    def score_equivalence_batch(
+        self,
+        pairs: Sequence[Tuple[str, str]],
+    ) -> List[float]:
+        """Batched bidirectional NLI equivalence for borderline cache reuse checks."""
+        flat_pairs: List[Tuple[str, str]] = []
+        valid_indices: List[int] = []
+
+        for idx, (a, b) in enumerate(pairs):
+            a_clean = a.strip() if a else ""
+            b_clean = b.strip() if b else ""
+            if a_clean and b_clean:
+                valid_indices.append(idx)
+                flat_pairs.append((a_clean, b_clean))
+                flat_pairs.append((b_clean, a_clean))
+
+        flat_scores = self._score_pairs(flat_pairs)
+        out = [0.0] * len(pairs)
+        for pos, orig_idx in enumerate(valid_indices):
+            fwd = flat_scores[2 * pos]
+            bwd = flat_scores[2 * pos + 1]
+            out[orig_idx] = float(min(fwd, bwd))
+        return out
