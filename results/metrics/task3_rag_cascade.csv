@@ -1,0 +1,9 @@
+val_cap,method,cov,sel_acc,wrong_pass,verif_cost
+0.10,LLM logprob,0.510,0.774,0.116,0.00
+0.10,DeBERTa NLI (max),0.307,0.710,0.089,0.50
+0.10,Qwen2.5-3B Judge,0.468,0.773,0.108,3.00
+0.10,Cascade (LogProb -> 3B),0.533,0.790,0.112,0.73
+0.05,LLM logprob,0.346,0.807,0.068,0.00
+0.05,DeBERTa NLI (max),0.173,0.725,0.048,0.50
+0.05,Qwen2.5-3B Judge,0.253,0.850,0.038,3.00
+0.05,Cascade (LogProb -> 3B),0.396,0.822,0.071,0.78
