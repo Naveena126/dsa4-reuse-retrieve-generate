@@ -1,0 +1,7 @@
+mutation_type,n_lookalikes,verifier,lookalike_mean_score,false_accept_at_0.50,false_accept_at_0.90,false_accept_at_0.95,paraphrase_vs_lookalike_auroc
+number_swap,369,V1: BGE Cosine Sim,0.919,0.997,0.686,0.333,0.582
+number_swap,369,V2: Bi-NLI Equivalence,0.007,0.003,0.000,0.000,0.948
+number_swap,369,V3: Qwen2.5-3B Judge,0.127,0.130,0.103,0.098,0.924
+entity_or_word_swap,1588,V1: BGE Cosine Sim,0.906,0.999,0.622,0.298,0.554
+entity_or_word_swap,1588,V2: Bi-NLI Equivalence,0.166,0.164,0.127,0.115,0.848
+entity_or_word_swap,1588,V3: Qwen2.5-3B Judge,0.211,0.210,0.192,0.186,0.867

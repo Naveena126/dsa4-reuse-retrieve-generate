@@ -1,0 +1,6 @@
+component,n_items,mean_ms,p50_median_ms,p95_ms
+V1: BGE Embed + Lookup,7811,2.82,2.53,3.39
+V2: Bi-NLI Equivalence,9376,2.90,2.86,3.79
+V3: Qwen2.5-3B RAG Judge,2000,175.05,175.53,200.62
+V3: Qwen2.5-3B Cache Judge,9376,40.97,39.83,53.75
+V4: Qwen2.5-3B PASS/FAIL/PATCH,8685,77.30,73.49,98.36
