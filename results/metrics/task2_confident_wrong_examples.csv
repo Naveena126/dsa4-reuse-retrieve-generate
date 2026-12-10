@@ -1,0 +1,11 @@
+dataset,qid,question,direct_answer,rag_answer,direct_conf,direct_entropy
+hotpotqa,hqa_5aba9813554299232ef4a357,"Which is a choreographer, Yuen Woo-ping or Basil Dean?",Basil Dean,Yuen Woo-ping,0.99999,0.00012
+hotpotqa,hqa_5adde6535542990dbb2f7ef9,"Which documentary was filmed first, Almost Sunrise or Hail! Hail! Rock 'n' Roll?",Almost Sunrise,Hail! Hail! Rock 'n' Roll,0.99994,0.000656
+hotpotqa,hqa_5ac047a3554299294b218f70,"Which bank has more branches, China CITIC Bank or UniCredit?",China CITIC Bank,UniCredit,0.999876,0.0013
+hotpotqa,hqa_5ade283a5542997c77aded80,"Who had more stable members of their band, X or The La's?",The La's,X,0.999689,0.002528
+hotpotqa,hqa_5a7e3117554299495941991b,Are the mountains known as Trivor and The Crown both found in Asia?,No,yes,0.999452,0.004889
+triviaqa,tqa_qw_15588,What language did the playwright Henrik Ibsen write his plays in?,Norwegian,Danish,0.999429,0.004934
+triviaqa,tqa_dpql_1839,"Just north of Bolton, on which English motorway will you find Rivington Services?",M6,M61,0.998894,0.008591
+triviaqa,tqa_qg_2966,"Mary Jo Kopechne died on July 19, 1969, following an accident in a car driven by whom?",Barry Goldwater,Ted Kennedy,0.993832,0.056486
+triviaqa,tqa_wh_4269,Who was the first Republican President of the United States ?,George Washington,Abraham Lincoln,0.993278,0.048907
+triviaqa,tqa_bt_1963,Which amendment to the U.S. Constitution says that no one may be forced to testify aga...,Fifth Amendment,Fifth,0.989102,0.056998

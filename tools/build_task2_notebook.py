@@ -24,7 +24,7 @@ SETUP_TASK2 = f"""# Setup: clone/update the team repository and locate Kaggle in
 import glob, os, subprocess, sys
 
 REPO_URL = "{REPO_URL}"
-REPO_BRANCH = "develop"  # switch to e.g. "task2-retrieval-trigger" before PR merge, or "main" at defense
+REPO_BRANCH = "task2-retrieval-trigger"  # switch to "main" after PR merge
 
 if os.path.exists("/kaggle/working"):
     repo_dir = "/kaggle/working/repo"
@@ -551,21 +551,37 @@ cells = [
     ),
     md(
         "## 10. Discussion, limitations and MVP gateway integration\n\n"
-        "*Fill in your final prose after running the full notebook on Kaggle with the 2,000-question cache:*\n\n"
-        "- **Best Task 2 policy & key numbers:** State the winning trigger (`V2`, `V3`, or `V4`), its EM/F1, "
-        "retrievals saved vs. always-RAG, generated tokens/1k, and AUROC (mean ± std over seeds 0–2).\n"
-        "- **TriviaQA → HotpotQA transfer verdict:** Summarize whether the TriviaQA-tuned threshold held on "
-        "HotpotQA or under-retrieved, backed by the ECE / reliability diagram findings and confident-but-wrong examples.\n"
-        "- **Pre-generation vs. post-generation trade-off:** Highlight that V2/V3 incur a second 7B LLM pass "
-        "on every triggered query, whereas V4 DistilBERT routes before generation with a single LLM call.\n"
-        "- **Limitations (dropped 'could' items):** Direct hidden-state comparison with **CtrlA (Liu et al., 2025)** "
-        "was deferred as a 'could' item because hidden-state probing requires online white-box access rather "
-        "than offline shared-cache evaluation; V4 uses a simplified 2-way binary router rather than 3-way multi-step Adaptive-RAG.\n"
-        "- **MVP gateway integration:** On a cache miss from Task 1, the gateway invokes the winning Task 2 "
-        "trigger to decide between direct generation and top-5 FAISS RAG, logging retrieval rate and latency to the dashboard.\n\n"
+        "### Key findings on the full 2,000-question cache (seeds 0–2, mean ± std)\n\n"
+        "- **Best accuracy vs. best cost-aware policy (TriviaQA in-domain):**\n"
+        "  - On TriviaQA (`V1a Never` EM = `0.538 ± 0.025`, `V1b Always` EM = `0.737 ± 0.031`, `Oracle` EM = `0.805 ± 0.023` at `26.7%` retrieval), "
+        "**V3 Predictive entropy** achieves the highest trigger EM (`0.722 ± 0.045`, F1 = `0.773 ± 0.034`) and strongest discrimination (`AUROC = 0.777 ± 0.022`), "
+        "cutting retrievals by **51.0%** (`490/1k` vs. `1,000/1k`), closely followed by **V2 Log-probability** (`EM = 0.708 ± 0.056`, `AUROC = 0.770 ± 0.020`, **54.7%** retrievals saved).\n"
+        "  - However, under fair two-pass accounting (`CostWeights(0, 1, 3, 10)`), post-generation triggers (V2, V3) always pay the initial 7B direct pass plus a second 7B RAG pass on triggered queries—"
+        "raising weighted cost to `14,987/1k` (V2) and `15,390/1k` (V3) and p95 latency to `~1,920 ms`, **36–40% more expensive than Always-RAG (`11,000/1k`, p95 `1,511 ms`)**.\n"
+        "  - **V4 DistilBERT-base (66M, pre-generation, trained strictly on TriviaQA)** decides *before* generation (`1.32 ms/query` overhead) and pays a single 7B call per query: "
+        "it achieves `EM = 0.712 ± 0.043` (F1 = `0.764 ± 0.039`, `AUROC = 0.665 ± 0.051` vs. TF-IDF `0.573 ± 0.056`), saves **30.7%** of retrievals (`693/1k`), uses the fewest generated tokens (`3,045/1k`), "
+        "and is the **only trigger strictly cheaper and faster than Always-RAG** (`10,693 ± 52/1k`, p95 `1,475 ms`).\n\n"
+        "- **TriviaQA → HotpotQA zero-retuning transfer verdict:**\n"
+        "  - Applying TriviaQA-tuned thresholds unchanged to multi-hop HotpotQA (`V1a Never` EM = `0.177`, `V1b Always` EM = `0.483 ± 0.050`), "
+        "**V2 and V3 systematically under-retrieve** (`63.0%` and `65.3%` vs. `~83%` in-domain), losing **−6.3 pts** (`0.420 ± 0.069`) and **−4.8 pts** (`0.435 ± 0.053`) EM relative to Always-RAG.\n"
+        "  - **V4 DistilBERT transfers best** (`EM = 0.450 ± 0.022`, F1 = `0.568 ± 0.023`, lowest seed variance), automatically recognizing multi-hop syntax and lifting retrieval to `83.0% ± 8.5%` "
+        "(close to its `91.7%` in-domain rate) while staying cheaper and faster than Always-RAG (`10,830 ± 85/1k`, mean `1,072 ms` vs. `1,193 ms`).\n\n"
+        "- **Why post-generation uncertainty fails to transfer (calibration & confident-wrong audit):**\n"
+        "  - `Qwen2.5-7B` raw confidence (`exp(direct_logprob)` vs. `direct_em`) is **more than 2× worse calibrated on HotpotQA (`ECE = 0.547 ± 0.009`, `Brier = 0.434`) than on TriviaQA (`ECE = 0.269 ± 0.034`, `Brier = 0.249`)**.\n"
+        "  - Platt scaling fitted strictly on TriviaQA validation reduces `retrieval_helps` ECE to `0.086–0.108` across both datasets, confirming that the raw confidence scale shifts across question types.\n"
+        "  - The confident-but-wrong audit reveals why: on HotpotQA binary/comparison multi-hop questions (e.g., *\"Which is a choreographer, Yuen Woo-ping or Basil Dean?\"*, *\"Which bank has more branches, China CITIC Bank or UniCredit?\"*), "
+        "the LLM commits to the wrong option with **99.95%–99.999% confidence** (`entropy < 0.005 nats`), bypassing V2/V3 triggers even though top-5 RAG immediately recovers the correct answer.\n\n"
+        "- **Limitations (deferred items):**\n"
+        "  - Direct hidden-state probing from **CtrlA (Liu et al., 2025)** was not used because it requires online white-box access to intermediate hidden representations, "
+        "whereas Task 2 evaluates triggers offline on the shared answer cache (outputs, token log-probabilities, and predictive entropy only) and targets deployment compatibility with black-box APIs.\n"
+        "  - V4 implements a simplified 2-way binary router (direct vs. single-step top-5 RAG) rather than full 3-way multi-step Adaptive-RAG; multi-hop HotpotQA questions still leave a gap between single-step RAG (`0.483`) and oracle/multi-hop iterative retrieval.\n\n"
+        "- **MVP gateway integration (SafeDesk AI):**\n"
+        "  - On a cache miss from Task 1 (Safe-Reuse Router), the gateway invokes the **V4 pre-generation DistilBERT router** (avoiding two-pass LLM costs while preserving strong cross-domain transfer) "
+        "to decide between direct generation and top-5 FAISS policy RAG, passing grounded drafts and citations downstream to Task 4's Admission Gate.\n\n"
         "### Key references\n"
         "- Moskvoretskii et al. (ACL 2025). *Adaptive Retrieval Without Self-Knowledge? Bringing Uncertainty Back Home.*\n"
         "- Jeong et al. (NAACL 2024). *Adaptive-RAG: Learning to Adapt Retrieval-Augmented Large Language Models through Question Complexity.*\n"
+        "- Liu et al. (2025). *CtrlA: Adaptive Retrieval-Augmented Generation via Probe-Guided Control.*\n"
         "- Shah (2026). *Grounded Cache Routing for Retrieval-Augmented Generation.*\n"
         "- Schroeder et al. (ICLR 2026). *vCache: Verified Semantic Prompt Caching.*"
     ),

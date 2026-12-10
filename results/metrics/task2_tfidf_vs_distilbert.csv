@@ -1,0 +1,5 @@
+Unnamed: 0_level_0,tfidf_auroc,tfidf_auroc,distilbert_auroc,distilbert_auroc,v4_infer_ms,v4_infer_ms
+Unnamed: 0_level_1,mean,std,mean,std,mean,std
+dataset,Unnamed: 1_level_2,Unnamed: 2_level_2,Unnamed: 3_level_2,Unnamed: 4_level_2,Unnamed: 5_level_2,Unnamed: 6_level_2
+hotpotqa,0.558,0.026,0.612,0.026,1.319,0.052
+triviaqa,0.573,0.056,0.665,0.051,1.319,0.052
