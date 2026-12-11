@@ -1,0 +1,4 @@
+Unnamed: 0_level_0,n_questions,direct_EM,rag_EM,direct_F1,rag_F1,retrieval_helps_rate,retrieval_helps_n,retrieval_hurts_rate,mean_direct_logprob,mean_direct_entropy,mean_direct_tokens,mean_rag_tokens,mean_direct_lat_s,mean_rag_lat_s
+dataset,Unnamed: 1_level_1,Unnamed: 2_level_1,Unnamed: 3_level_1,Unnamed: 4_level_1,Unnamed: 5_level_1,Unnamed: 6_level_1,Unnamed: 7_level_1,Unnamed: 8_level_1,Unnamed: 9_level_1,Unnamed: 10_level_1,Unnamed: 11_level_1,Unnamed: 12_level_1,Unnamed: 13_level_1,Unnamed: 14_level_1
+hotpotqa,1000,0.18,0.463,0.249,0.584,0.315,315,0.032,-0.395,1.018,3.318,3.661,0.432,1.192
+triviaqa,1000,0.528,0.719,0.577,0.776,0.253,253,0.062,-0.253,0.712,2.924,3.068,0.396,1.241
