@@ -1,0 +1,4 @@
+system,EM,cost_per_1k,unsafe_reuse
+Always-Retrieve (no cache),0.737,11000.0,0.0
+"Task 2 Best (V3 Predictive entropy, no cache)",0.722,15390.0,0.0
+"Oracle (cheapest correct, no cache)",0.805,10266.667,0.0
